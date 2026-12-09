@@ -1,0 +1,592 @@
+{
+  "meta": {
+    "title": "中型园区网络规划与部署",
+    "subtitle": "基于 eNSP 的三层架构设计与运维",
+    "author": "叶放",
+    "domain": "campus.local",
+    "timezone": "Asia/Shanghai"
+  },
+  "addressing": {
+    "loopback": "10.255.0.0/24",
+    "interconnect": "10.0.0.0/20",
+    "mgmt_vlan": 99,
+    "mgmt_subnet": "10.99.0.0/24",
+    "internet_pool": "203.0.113.0/24",
+    "comment": "园区内网统一 10.0.0.0/8；与核心直连的 /30 段按 area 顺排；公网出口用 TEST-NET-3"
+  },
+  "areas": [
+    {
+      "name": "office",
+      "label": "办公区",
+      "ospf_area": "0.0.0.1",
+      "agg": [
+        "AGG1",
+        "AGG2"
+      ],
+      "access": [
+        "ACC1",
+        "ACC2",
+        "ACC3"
+      ],
+      "vlans": [
+        10,
+        11,
+        12
+      ],
+      "vrrp_base": 10
+    },
+    {
+      "name": "teaching",
+      "label": "教学区",
+      "ospf_area": "0.0.0.2",
+      "agg": [
+        "AGG3",
+        "AGG4"
+      ],
+      "access": [
+        "ACC4",
+        "ACC5",
+        "ACC6"
+      ],
+      "vlans": [
+        20,
+        21,
+        22
+      ],
+      "vrrp_base": 20
+    },
+    {
+      "name": "dorm",
+      "label": "宿舍区",
+      "ospf_area": "0.0.0.3",
+      "agg": [
+        "AGG3",
+        "AGG4"
+      ],
+      "access": [
+        "ACC7",
+        "ACC8",
+        "ACC9",
+        "ACC10",
+        "ACC11",
+        "ACC12"
+      ],
+      "vlans": [
+        30,
+        31
+      ],
+      "vrrp_base": 30
+    },
+    {
+      "name": "server",
+      "label": "服务器区",
+      "ospf_area": "0.0.0.4",
+      "agg": [
+        "CORE1",
+        "CORE2"
+      ],
+      "access": [],
+      "vlans": [
+        40,
+        41
+      ],
+      "vrrp_base": 40
+    },
+    {
+      "name": "wlan",
+      "label": "无线区",
+      "ospf_area": "0.0.0.5",
+      "agg": [
+        "CORE1",
+        "CORE2"
+      ],
+      "access": [],
+      "vlans": [
+        100,
+        101
+      ],
+      "vrrp_base": 100
+    }
+  ],
+  "vlans": [
+    {
+      "id": 10,
+      "name": "office-hr",
+      "subnet": "10.10.10.0/24",
+      "purpose": "办公-人事",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 11,
+      "name": "office-fin",
+      "subnet": "10.10.11.0/24",
+      "purpose": "办公-财务",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 12,
+      "name": "office-rd",
+      "subnet": "10.10.12.0/24",
+      "purpose": "办公-研发",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 20,
+      "name": "teach-lab-a",
+      "subnet": "10.20.20.0/24",
+      "purpose": "教学-机房A",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 21,
+      "name": "teach-lab-b",
+      "subnet": "10.20.21.0/24",
+      "purpose": "教学-机房B",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 22,
+      "name": "teach-media",
+      "subnet": "10.20.22.0/24",
+      "purpose": "教学-多媒体",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 30,
+      "name": "dorm-1",
+      "subnet": "10.30.30.0/24",
+      "purpose": "宿舍-1栋",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 31,
+      "name": "dorm-2",
+      "subnet": "10.30.31.0/24",
+      "purpose": "宿舍-2栋",
+      "dhcp": true,
+      "net": "internal"
+    },
+    {
+      "id": 40,
+      "name": "server-app",
+      "subnet": "10.40.40.0/24",
+      "purpose": "服务器-应用",
+      "dhcp": false,
+      "net": "dmz_in"
+    },
+    {
+      "id": 41,
+      "name": "server-db",
+      "subnet": "10.40.41.0/24",
+      "purpose": "服务器-数据",
+      "dhcp": false,
+      "net": "dmz_in"
+    },
+    {
+      "id": 99,
+      "name": "mgmt",
+      "subnet": "10.99.0.0/24",
+      "purpose": "设备管理 / AP 管理",
+      "dhcp": true,
+      "net": "mgmt"
+    },
+    {
+      "id": 100,
+      "name": "wlan-staff",
+      "subnet": "10.50.100.0/24",
+      "purpose": "无线-员工",
+      "dhcp": true,
+      "net": "internal",
+      "wlan": true
+    },
+    {
+      "id": 101,
+      "name": "wlan-guest",
+      "subnet": "10.50.101.0/24",
+      "purpose": "无线-访客",
+      "dhcp": true,
+      "net": "guest",
+      "wlan": true
+    }
+  ],
+  "devices": [
+    {
+      "name": "CORE1",
+      "role": "core",
+      "model": "S5735-S24T4X",
+      "mgmt": 11,
+      "loopback": 1
+    },
+    {
+      "name": "CORE2",
+      "role": "core",
+      "model": "S5735-S24T4X",
+      "mgmt": 12,
+      "loopback": 2
+    },
+    {
+      "name": "AGG1",
+      "role": "agg",
+      "model": "S5735-S24T4X",
+      "mgmt": 21,
+      "loopback": 21
+    },
+    {
+      "name": "AGG2",
+      "role": "agg",
+      "model": "S5735-S24T4X",
+      "mgmt": 22,
+      "loopback": 22
+    },
+    {
+      "name": "AGG3",
+      "role": "agg",
+      "model": "S5735-S24T4X",
+      "mgmt": 23,
+      "loopback": 23
+    },
+    {
+      "name": "AGG4",
+      "role": "agg",
+      "model": "S5735-S24T4X",
+      "mgmt": 24,
+      "loopback": 24
+    },
+    {
+      "name": "ACC1",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 101
+    },
+    {
+      "name": "ACC2",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 102
+    },
+    {
+      "name": "ACC3",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 103
+    },
+    {
+      "name": "ACC4",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 104
+    },
+    {
+      "name": "ACC5",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 105
+    },
+    {
+      "name": "ACC6",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 106
+    },
+    {
+      "name": "ACC7",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 107
+    },
+    {
+      "name": "ACC8",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 108
+    },
+    {
+      "name": "ACC9",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 109
+    },
+    {
+      "name": "ACC10",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 110
+    },
+    {
+      "name": "ACC11",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 111
+    },
+    {
+      "name": "ACC12",
+      "role": "access",
+      "model": "S5735-L24T4S",
+      "mgmt": 112
+    },
+    {
+      "name": "EDGE",
+      "role": "edge",
+      "model": "AR6121E",
+      "mgmt": 1,
+      "loopback": 254
+    },
+    {
+      "name": "FW1",
+      "role": "fw",
+      "model": "USG6000V",
+      "mgmt": 2,
+      "loopback": 253
+    },
+    {
+      "name": "AC1",
+      "role": "ac",
+      "model": "AC6605",
+      "mgmt": 3,
+      "loopback": 252
+    }
+  ],
+  "access_ports": {
+    "comment": "接入交换机下挂终端：每台 24 口，前 N 口按 VLAN 分配，末尾两口留 PoE 给 AP",
+    "pattern": {
+      "user_ports": 20,
+      "ap_ports": 2,
+      "uplink_ports": 2,
+      "uplink_speed": "10G"
+    },
+    "ap_bindings": {
+      "ACC1": [
+        {
+          "port": 21,
+          "ssid": "campus-staff"
+        },
+        {
+          "port": 22,
+          "ssid": "campus-guest"
+        }
+      ],
+      "ACC4": [
+        {
+          "port": 21,
+          "ssid": "campus-staff"
+        }
+      ],
+      "ACC7": [
+        {
+          "port": 21,
+          "ssid": "campus-staff"
+        },
+        {
+          "port": 22,
+          "ssid": "campus-guest"
+        }
+      ],
+      "ACC10": [
+        {
+          "port": 21,
+          "ssid": "campus-guest"
+        }
+      ]
+    }
+  },
+  "ospf": {
+    "process": 1,
+    "backbone": "0.0.0.0",
+    "cost": {
+      "loopback": 0,
+      "interconnect": 10,
+      "user_vlan": 100
+    }
+  },
+  "bgp": {
+    "as_internal": 65001,
+    "as_isp": 65010,
+    "edge_to_isp_peer": "203.0.113.1",
+    "edge_public_ip": "203.0.113.2/30",
+    "nets_to_isp": [
+      "203.0.113.0/30"
+    ],
+    "default_route_source": "ISP"
+  },
+  "nat": {
+    "outbound_acl": 2000,
+    "server_mappings": [
+      {
+        "public": "203.0.113.10",
+        "private": "10.40.40.10",
+        "port": 443,
+        "proto": "tcp",
+        "desc": "对外门户"
+      },
+      {
+        "public": "203.0.113.11",
+        "private": "10.40.40.11",
+        "port": 80,
+        "proto": "tcp",
+        "desc": "对外门户 HTTP"
+      }
+    ]
+  },
+  "dhcp": {
+    "server_on": "agg",
+    "dns": [
+      "223.5.5.5",
+      "119.29.29.29"
+    ],
+    "lease_days": 3,
+    "reserved_head": 64,
+    "comment": "前 64 个地址留作静态（网关 / VRRP 虚地址 / 服务器）；排除段在池里配置"
+  },
+  "acl_policies": [
+    {
+      "id": 3000,
+      "name": "server-protect",
+      "desc": "服务器区入口：办公区只放行 443/3306，宿舍与访客一律拒绝",
+      "apply": {
+        "type": "interface",
+        "iface": "Vlanif40",
+        "dir": "inbound"
+      },
+      "devices": [
+        "CORE1",
+        "CORE2"
+      ],
+      "rules": [
+        {
+          "action": "permit",
+          "proto": "tcp",
+          "src": "office",
+          "dst": "server",
+          "dst_port": 443
+        },
+        {
+          "action": "permit",
+          "proto": "tcp",
+          "src": "office",
+          "dst": "server",
+          "dst_port": 3306
+        },
+        {
+          "action": "deny",
+          "proto": "ip",
+          "src": "office",
+          "dst": "server"
+        },
+        {
+          "action": "deny",
+          "proto": "ip",
+          "src": "dorm",
+          "dst": "server"
+        },
+        {
+          "action": "deny",
+          "proto": "ip",
+          "src": "guest",
+          "dst": "server"
+        }
+      ]
+    },
+    {
+      "id": 3001,
+      "name": "guest-isolate",
+      "desc": "访客无线只能出公网，内网全部拒绝",
+      "apply": {
+        "type": "interface",
+        "iface": "Vlanif101",
+        "dir": "inbound"
+      },
+      "devices": [
+        "CORE1",
+        "CORE2"
+      ],
+      "rules": [
+        {
+          "action": "deny",
+          "proto": "ip",
+          "src": "guest",
+          "dst": "internal"
+        },
+        {
+          "action": "permit",
+          "proto": "ip",
+          "src": "guest",
+          "dst": "any"
+        }
+      ]
+    },
+    {
+      "id": 3002,
+      "name": "mgmt-login",
+      "desc": "只允许运维网段登录设备，其余来源在 VTY 层拦截",
+      "apply": {
+        "type": "vty"
+      },
+      "devices": [
+        "core",
+        "agg",
+        "access",
+        "ac"
+      ],
+      "rules": [
+        {
+          "action": "permit",
+          "proto": "ip",
+          "src": "mgmt",
+          "dst": "any"
+        },
+        {
+          "action": "deny",
+          "proto": "ip",
+          "src": "any",
+          "dst": "any"
+        }
+      ]
+    }
+  ],
+  "wlan": {
+    "ac": "AC1",
+    "capwap_source": "loopback0",
+    "ssids": [
+      {
+        "name": "campus-staff",
+        "vlan": 100,
+        "auth": "开放关联 + WPA2 预共享密钥，员工用",
+        "security": "wpa2-psk-aes",
+        "passphrase": "Campus@2026"
+      },
+      {
+        "name": "campus-guest",
+        "vlan": 101,
+        "auth": "开放关联 + WPA2 预共享密钥，访客用",
+        "security": "wpa2-psk-aes",
+        "passphrase": "Guest@2026"
+      }
+    ]
+  },
+  "stp": {
+    "mode": "rstp",
+    "root_priority": {
+      "CORE1": 0,
+      "CORE2": 4096,
+      "AGG1": 8192,
+      "AGG2": 12288,
+      "AGG3": 8192,
+      "AGG4": 12288
+    },
+    "edge_port": "edged-port enable",
+    "bpdu_protection": true
+  },
+  "link_aggregation": {
+    "mode": "lacp",
+    "core_agg_members": 2,
+    "agg_acc_members": 2,
+    "comment": "核心-汇聚双上行做 Eth-Trunk；汇聚-接入双上行同样做 Eth-Trunk，跨设备时为 M-LAG 的简化版（本设计用双归属 Eth-Trunk + RSTP 兜底）"
+  }
+}
