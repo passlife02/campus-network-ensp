@@ -243,6 +243,7 @@ A GitHub Actions workflow template lives in [`docs/ci.yml`](docs/ci.yml): copy i
 ## Contributing
 
 Issues and PRs are welcome — please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Design trade-offs are discussed in [Discussions](https://github.com/passlife02/campus-network-ensp/discussions).
 Security reports: see [SECURITY.md](SECURITY.md).
 
 ## License

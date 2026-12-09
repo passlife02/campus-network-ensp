@@ -379,4 +379,5 @@ Python 3.9–3.13 矩阵上运行「一致性检查 + 单测 + 配置可复现�
 
 - 点一个 **Star**，让更多在 eNSP 里搭园区网的人看到它；
 - 把「配了但不通」的案例提成 Issue，让它变成第 13 组检查；
+- 设计取舍与新检查项，欢迎来 [Discussions](https://github.com/passlife02/campus-network-ensp/discussions) 讨论；
 - 分享给正在准备 HCIE 实验的同学。
