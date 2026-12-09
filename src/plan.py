@@ -26,6 +26,7 @@ class Iface:
     ip: str | None = None               # "10.0.10.1 255.255.255.252"
     trunk_id: int | None = None
     stp_edge: bool = False
+    cost: int | None = None             # OSPF 接口 cost，None 表示不输出
     extra: list[str] = field(default_factory=list)   # 接口块内的附加配置
 
 
@@ -35,6 +36,7 @@ class Svi:
     ip: str                             # "10.10.10.2 255.255.255.0"
     vrrp: dict | None = None            # {"vrid":.., "priority":.., "vip":..}
     area: str = ""
+    cost: int | None = None             # OSPF 接口 cost
     extra: list[str] = field(default_factory=list)
 
 
@@ -59,6 +61,7 @@ class DevicePlan:
     trunks: dict[int, list[str]] = field(default_factory=dict)   # trunk_id -> [ports]
     svifs: list[Svi] = field(default_factory=list)
     loopback: str | None = None
+    loopback_cost: int | None = None   # LoopBack0 的 OSPF cost
     ospf: dict | None = None
     bgp: dict | None = None
     dhcp_pools: list[DhcpPool] = field(default_factory=list)
@@ -265,11 +268,37 @@ class Planner:
                     continue          # 管理 VLAN 不用进 OSPF，全园区同网段
                 nets.setdefault(svi.area, []).append(
                     self._net_phrase(svi.ip))
+            # 把 ospf.cost 落到具体接口上：互联段便宜、业务 VLAN 贵，
+            # 这样跨区流量会走骨干互联，不会绕行到别的业务 Vlanif 上去。
+            cst = self.raw["ospf"].get("cost") or {}
+            if dev.loopback is not None:
+                p.loopback_cost = int(cst.get("loopback", 0))
+            backbone_nets = {n for n in nets.get("0.0.0.0", [])}
+            for ifc in p.ifaces:
+                if ifc.mode != "route" or not ifc.ip:
+                    continue
+                addr, mask = ifc.ip.split()
+                net = ipaddress.ip_network(f"{addr}/{mask}", strict=False)
+                phrase = f"{net.network_address} {net.hostmask}"
+                if phrase in backbone_nets and net.prefixlen == 30:
+                    ifc.cost = int(cst.get("interconnect", 10))
+            for svi in p.svifs:
+                if svi.area:
+                    svi.cost = int(cst.get("user_vlan", 100))
+
             p.ospf = {
                 "process": proc,
                 "router_id": f"10.255.0.{dev.loopback}" if dev.loopback else dev.mgmt_ip,
                 "areas": nets,
             }
+
+    def _ic_peer_ip(self, dev: str, peer: str) -> str:
+        """从互联表里取对端 IP。约定 a 侧用 .1、b 侧用 .2。"""
+        for ic in self.interconnects:
+            if {ic["a"], ic["b"]} == {dev, peer}:
+                net = ic["net"]
+                return str(net[2] if ic["a"] == dev else net[1])
+        raise model.TopologyError(f"{dev} 与 {peer} 之间没有互联")
 
     def _net_phrase(self, ip_cidr: str) -> str:
         addr, mask = ip_cidr.split()
@@ -334,9 +363,27 @@ class Planner:
                                f"{b['edge_to_isp_peer']}")
         # 核心/汇聚的默认路由指到防火墙内网侧
         fw_trust_ip = self.plans[fw].ifaces[0].ip.split()[0]
-        for core in self.t.devices_by_role("core"):
-            self.plans[core.name].static_routes.append(
+        cores = [d.name for d in self.t.devices_by_role("core")]
+        for core in cores:
+            self.plans[core].static_routes.append(
                 f"ip route-static 0.0.0.0 0.0.0.0 {fw_trust_ip}")
+
+        # 防火墙自己也要有路由：出网默认指向出口路由器，
+        # 回内网则两条等价路径分别指向两台核心。
+        # 少了这两段，内网出去的包在防火墙上就被丢掉了。
+        fw_plan = self.plans[fw]
+        fw_plan.static_routes.append(
+            f"ip route-static 0.0.0.0 0.0.0.0 {self._ic_peer_ip(fw, edge)}")
+        internal_nets = sorted({str(v.subnet) for v in self.t.vlans.values()
+                                if v.net in ("internal", "guest", "mgmt", "dmz_in")})
+        for core in cores:
+            fw_plan.static_routes.append(
+                "ip route-static 10.0.0.0 255.0.0.0 "
+                f"{self._ic_peer_ip(fw, core)}")
+        # 出口路由器同样要能把包送回核心，否则 NAT 之后回程无路
+        p.static_routes.append(
+            "ip route-static 10.0.0.0 255.0.0.0 "
+            f"{self._ic_peer_ip(edge, fw)}")
         self.plans[fw].notes.append("trust: 核心侧两跳; untrust: 出口侧一跳; dmz: 服务器区")
         self.plans[fw].fw_zones = {
             "trust": [i.name for i in self.plans[fw].ifaces[:2]],
@@ -345,9 +392,9 @@ class Planner:
         self.plans[fw].fw_policies = [
             {"name": "trust-to-untrust", "src": "trust", "dst": "untrust",
              "action": "permit", "desc": "内网出访"},
-            {"name": "untrust-to-dmz", "src": "untrust", "dst": "trust",
+            {"name": "untrust-to-internal-web", "src": "untrust", "dst": "trust",
              "action": "permit", "service": ["tcp/443", "tcp/80"],
-             "desc": "仅放行对外门户端口，其余拒绝"},
+             "desc": "NAT server 回程：仅放行 443/80 到内网门户，其余拒绝"},
         ]
 
     # -- 7. ACL

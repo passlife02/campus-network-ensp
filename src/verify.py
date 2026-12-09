@@ -256,6 +256,24 @@ class Verifier:
             if not any(r.startswith("ip route-static 0.0.0.0") for r in p.static_routes):
                 self.err(c.name, "核心没有默认路由指向边界", "内部能互通但上不了网")
 
+        # 防火墙：既要有出网默认路由，也要有回内网的路由。
+        # 只检查核心是不够的——核心有默认路由、防火墙没有，照样不通。
+        for fw in self.t.devices_by_role("fw"):
+            p = self.plans[fw.name]
+            if not any(r.startswith("ip route-static 0.0.0.0") for r in p.static_routes):
+                self.err(fw.name, "防火墙没有默认路由指向出口",
+                         "内网出去的包到这里就丢了")
+            if not any(r.startswith("ip route-static 10.0.0.0") for r in p.static_routes):
+                self.err(fw.name, "防火墙没有回内网的路由",
+                         "内网出得去、回不来")
+
+        # 出口路由器：NAT 转换后还要能把回程包送回核心
+        for ed in self.t.devices_by_role("edge"):
+            p = self.plans[ed.name]
+            if not any(r.startswith("ip route-static 10.0.0.0") for r in p.static_routes):
+                self.err(ed.name, "出口路由器没有回内网的路由",
+                         "NAT 之后回程无路，表现为能 ping 通网关但打不开网页")
+
     # ---- 12. 渲染结果自检 ----
     def check_rendered(self):
         """生成出来的文本里，同名分节块不能出现两次。
@@ -268,11 +286,14 @@ class Verifier:
             text = render_mod.render_device(p, self.t)
             heads: dict[str, int] = {}
             for line in text.splitlines():
-                s = line.strip()
-                if (s.startswith("interface ") or s.startswith("acl number ")
-                        or s.startswith("ip pool ") or s.startswith("bgp ")
-                        or s.startswith("ospf ") or s.startswith("firewall zone ")):
-                    heads[s] = heads.get(s, 0) + 1
+                # 只有顶格行才是分节块头；接口块内部的 ' ospf cost 10'
+                # 这类缩进行不能参与重复计数，否则会误报
+                if not line or line[0] in " \t#":
+                    continue
+                if (line.startswith("interface ") or line.startswith("acl number ")
+                        or line.startswith("ip pool ") or line.startswith("bgp ")
+                        or line.startswith("ospf ") or line.startswith("firewall zone ")):
+                    heads[line] = heads.get(line, 0) + 1
             for head, cnt in heads.items():
                 if cnt > 1:
                     self.err(name, f"配置里 {head} 出现了 {cnt} 次",

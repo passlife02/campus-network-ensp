@@ -100,5 +100,39 @@ class TestAclRender(unittest.TestCase):
                     last = rid
 
 
+class TestOspfCost(unittest.TestCase):
+    """topology.json 的 ospf.cost 必须体现在渲染结果里。
+
+    这三个数字不是随手写的：互联段便宜、业务 VLAN 贵，
+    跨区流量因此会优先走骨干，而不是绕行别人的业务 Vlanif。
+    """
+
+    def setUp(self):
+        self.topo, self.plans = helpers.build()
+
+    def test_backbone_interconnect_costs_10(self):
+        for name, p in self.plans.items():
+            if not p.ospf:
+                continue
+            text = render.render_device(p, self.topo)
+            self.assertIn("ospf cost 10", text, f"{name} 的骨干互联口没有下发 cost")
+
+    def test_business_svi_costs_100(self):
+        # AGG3 同时是教学区(20/21/22)与宿舍区(30/31)的 ABR，5 个业务 SVI
+        text = render.render_device(self.plans["AGG3"], self.topo)
+        self.assertEqual(text.count("ospf cost 100"), 5,
+                         "AGG3 的业务 SVI 数量或 cost 不对")
+
+    def test_mgmt_svi_has_no_cost(self):
+        text = render.render_device(self.plans["CORE1"], self.topo)
+        seg = text.split("interface Vlanif99")[1].split("#")[0]
+        self.assertNotIn("ospf cost", seg,
+                         "管理 VLAN 不进 OSPF，不该有 ospf cost")
+
+    def test_non_ospf_device_has_no_cost(self):
+        text = render.render_device(self.plans["EDGE"], self.topo)
+        self.assertNotIn("ospf cost", text, "出口路由器不跑 OSPF")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -144,6 +144,7 @@ VLAN 21 和 VLAN 30 都算出了 VRID 40，互相覆盖。
 | [docs/topology.md](docs/topology.md) | 设备清单、逐条连线、接入上行表 |
 | [docs/addressing.md](docs/addressing.md) | VLAN / 网段 / 网关 / 设备管理地址（`report` 生成） |
 | [docs/routing.md](docs/routing.md) | OSPF 区域划分、默认路由、BGP、验证命令 |
+| [docs/routing-deep-dive.md](docs/routing-deep-dive.md) | 路由设计深度说明：ABR 落点、LSA 边界、cost 权衡、三条路径逐跳推演、故障收敛、替代方案 |
 | [docs/security.md](docs/security.md) | 三层安全、ACL 设计规则、防火墙域、NAT |
 | [docs/wireless.md](docs/wireless.md) | CAPWAP 组网、SSID 与 profile、信道规划 |
 | [docs/acceptance.md](docs/acceptance.md) | 7 个阶段的验收清单 + 7 项故障演练 |

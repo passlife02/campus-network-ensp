@@ -101,6 +101,8 @@ def render_device(p: plan_mod.DevicePlan, topo) -> str:
                 body.append("undo portswitch")
             if iface.ip:
                 body.append(f"ip address {iface.ip}")
+            if iface.cost is not None:
+                body.append(f"ospf cost {iface.cost}")
         elif iface.mode == "trunk":
             body.append("port link-type trunk")
             body.append("port trunk allow-pass vlan "
@@ -122,12 +124,17 @@ def render_device(p: plan_mod.DevicePlan, topo) -> str:
             body.append(f"vrrp vrid {v['vrid']} priority {v['priority']}")
             if v.get("preempt"):
                 body.append(f"vrrp vrid {v['vrid']} preempt-mode timer delay 20")
+        if svi.cost is not None:
+            body.append(f"ospf cost {svi.cost}")
         body.extend(svi.extra)
         c.block(f"interface Vlanif{svi.vlan}", body)
 
     # --- Loopback ---
     if p.loopback:
-        c.block("interface LoopBack0", [f"ip address {p.loopback}"])
+        lb = [f"ip address {p.loopback}"]
+        if p.loopback_cost is not None:
+            lb.append(f"ospf cost {p.loopback_cost}")
+        c.block("interface LoopBack0", lb)
 
     # --- DHCP ---
     if p.dhcp_pools:

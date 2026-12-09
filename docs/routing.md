@@ -1,5 +1,8 @@
 # 路由设计
 
+> 概览版。设计推演、代价分析、故障演练、替代方案对比见
+> [routing-deep-dive.md](routing-deep-dive.md)。
+
 ## 总原则
 
 内网用 OSPF 单区域 + 多区域的混合结构：**骨干 Area 0 只跑互联与 LoopBack**，

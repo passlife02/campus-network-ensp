@@ -89,6 +89,27 @@ class TestVerifierCatches(unittest.TestCase):
         self.assertCaught("出现了 2 次")
 
     # ---- 边界 ----
+    def test_firewall_without_default_route_detected(self):
+        self.plans["FW1"].static_routes = [
+            r for r in self.plans["FW1"].static_routes
+            if not r.startswith("ip route-static 0.0.0.0")
+        ]
+        self.assertCaught("防火墙没有默认路由")
+
+    def test_firewall_without_return_route_detected(self):
+        self.plans["FW1"].static_routes = [
+            r for r in self.plans["FW1"].static_routes
+            if not r.startswith("ip route-static 10.0.0.0")
+        ]
+        self.assertCaught("防火墙没有回内网的路由")
+
+    def test_edge_without_return_route_detected(self):
+        self.plans["EDGE"].static_routes = [
+            r for r in self.plans["EDGE"].static_routes
+            if not r.startswith("ip route-static 10.0.0.0")
+        ]
+        self.assertCaught("出口路由器没有回内网的路由")
+
     def test_core_without_default_route_detected(self):
         for name in ("CORE1", "CORE2"):
             self.plans[name].static_routes = []
