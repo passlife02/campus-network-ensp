@@ -150,7 +150,7 @@ campus-network-ensp/
 
 | Item | Requirement |
 |---|---|
-| Python | 3.9+ (CI covers 3.9 – 3.13) |
+| Python | 3.9+ (all 47 tests pass locally on 3.15; [`docs/ci.yml`](docs/ci.yml) templates a 3.9–3.13 matrix) |
 | Third-party packages | **none** |
 | OS | Windows / Linux / macOS (the shell script needs Git Bash or WSL on Windows) |
 | Optional | Huawei eNSP to load the generated configs |

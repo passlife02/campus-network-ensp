@@ -182,7 +182,7 @@ flowchart LR
 
 | 项 | 要求 |
 |---|---|
-| Python | 3.9 及以上（在 3.9 / 3.10 / 3.11 / 3.12 / 3.13 上通过 CI） |
+| Python | 3.9 及以上（本地在 3.15 上跑通全部 47 个测试；[`docs/ci.yml`](docs/ci.yml) 提供 3.9–3.13 矩阵模板） |
 | 第三方依赖 | **无**，不需要 `pip install` |
 | 操作系统 | Windows / Linux / macOS 均可；Windows 下 `scripts/check_configs.sh` 需要 Git Bash 或 WSL |
 | 可选 | 华为 eNSP（加载 VRP 配置做验证，见 [`docs/deploy.md`](docs/deploy.md)） |
